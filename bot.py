@@ -47,9 +47,13 @@ async def send_hourly(bot: Bot):
 
     remaining_percentage = (86400 - elapsed_seconds) / 86400 * 100
 
+    loading_bar =  "+" * (24 - now.hour) + "-" * now.hour
+    loading_bar = "\n".join([loading_bar[i:i+6] for i in range(0, len(loading_bar), 6)])
+    loading_bar = loading_bar.replace("+", "🟢").replace("-", "⚪️")
+
     sent_message = await bot.send_message(
         USER_ID,
-        "⚪️" * now.hour + "🟢" * (24 - now.hour) + f"  <b>{remaining_percentage:.1f}%</b> left."
+        loading_bar + f"  <b>{remaining_percentage:.1f}%</b> left."
         f"\n\n<b>{remaining_hours}</b> hours {remaining_minutes} minutes left.\n"
         f"<b>{now.hour}</b> hours {now.minute} minutes of today are wasted."
         "\n<b>#today</b>"
@@ -77,7 +81,9 @@ async def send_daily(bot: Bot):
     total_days = (start_of_next_year.date() - start_of_year.date()).days
     days_left = total_days - days_wasted - 1
 
-    loading_bar = "⚪️" * round(24 / total_days * days_wasted) + "🔵" * round(24 / total_days * days_left)
+    loading_bar =  "+" * round(24 / total_days * days_left) + "-" * round(24 / total_days * days_wasted)
+    loading_bar = "\n".join([loading_bar[i:i+6] for i in range(0, len(loading_bar), 6)])
+    loading_bar = loading_bar.replace("+", "🔵").replace("-", "⚪️")
 
     sent_message = await bot.send_message(
         USER_ID,
@@ -135,6 +141,14 @@ async def main():
         send_daily,
         "cron",
         hour=7,
+        minute=0,
+        args=[bot],
+    )
+
+    scheduler.add_job(
+        send_daily,
+        "cron",
+        hour=0,
         minute=0,
         args=[bot],
     )
