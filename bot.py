@@ -15,6 +15,9 @@ load_dotenv()
 BOT_TOKEN = os.getenv("BOT_TOKEN")
 USER_ID = int(os.getenv("USER_ID"))
 
+LAST_HOURLY_INFO = 0
+LAST_YEARLY_INFO = 0
+
 
 def get_tz_date():
     return datetime.now(ZoneInfo("Asia/Tashkent"))
@@ -44,14 +47,24 @@ async def send_hourly(bot: Bot):
 
     remaining_percentage = (86400 - elapsed_seconds) / 86400 * 100
 
-    await bot.send_message(
+    sent_message = await bot.send_message(
         USER_ID,
-        "<b>Today:</b>\n\n"
-        f"<b>{now.hour}</b> hours {now.minute} minutes wasted.\n"
-        f"<b>{remaining_hours}</b> hours {remaining_minutes} minutes left of today.\n\n"
-        + "⚪️" * now.hour
-        + "🟢" * (24 - now.hour) + f"  <b>{remaining_percentage:.1f}%</b> left."
+        "⚪️" * now.hour + "🟢" * (24 - now.hour) + f"  <b>{remaining_percentage:.1f}%</b> left."
+        f"\n\n<b>{remaining_hours}</b> hours {remaining_minutes} minutes left.\n"
+        f"<b>{now.hour}</b> hours {now.minute} minutes of today are wasted."
+        "\n<b>#today</b>"
     )
+
+    global LAST_HOURLY_INFO
+    try:
+        await bot.delete_message(
+            chat_id=USER_ID,
+            message_id=LAST_HOURLY_INFO
+        )
+    except:
+        pass
+
+    LAST_HOURLY_INFO = sent_message.message_id
 
 
 async def send_daily(bot: Bot):
@@ -66,18 +79,33 @@ async def send_daily(bot: Bot):
 
     loading_bar = "⚪️" * round(24 / total_days * days_wasted) + "🔵" * round(24 / total_days * days_left)
 
-    await bot.send_message(
+    sent_message = await bot.send_message(
         USER_ID,
-        "<b>This year:</b>\n\n"
-        f"<b>{days_wasted}</b> days wasted.\n"
-        f"<b>{days_left}</b> days left of this year.\n\n"
         f"{loading_bar}  <b>{int(100 / total_days * days_left)}%</b> left."
+        f"\n\n<b>{days_left}</b> days left.\n"
+        f"<b>{days_wasted}</b> days of this year are wasted."
+        "\n<b>#thisyear</b>"
     )
+
+    global LAST_YEARLY_INFO
+    try:
+        await bot.delete_message(
+            chat_id=USER_ID,
+            message_id=LAST_YEARLY_INFO
+        )
+    except:
+        pass
+
+    LAST_YEARLY_INFO = sent_message.message_id
 
 
 async def test_schedules(message):
-    await send_daily(message.bot)
     await send_hourly(message.bot)
+    await send_daily(message.bot)
+    await message.bot.delete_message(
+        chat_id=USER_ID,
+        message_id=message.message_id
+    )
 
 
 async def main():
@@ -112,6 +140,8 @@ async def main():
     )
 
     scheduler.start()
+
+    print("Bot is running.")
 
     await dp.start_polling(bot)
 
